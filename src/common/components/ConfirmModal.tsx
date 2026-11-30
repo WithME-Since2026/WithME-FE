@@ -1,10 +1,13 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { borderRadius, colors, spacing, typography } from '@/common/styles/theme';
 
 type ConfirmModalProps = {
   visible: boolean;
   message: string;
+  children?: ReactNode;
   cancelLabel?: string;
   confirmLabel?: string;
   onCancel: () => void;
@@ -15,6 +18,7 @@ type ConfirmModalProps = {
 export function ConfirmModal({
   visible,
   message,
+  children,
   cancelLabel = '아니요',
   confirmLabel = '예',
   onCancel,
@@ -22,9 +26,15 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView
+        style={styles.overlay}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        enabled={!!children}
+      >
         <View style={styles.card}>
           <Text style={styles.message}>{message}</Text>
+
+          {children}
 
           <View style={styles.buttonRow}>
             <Pressable style={[styles.button, styles.cancelButton]} onPress={onCancel}>
@@ -35,7 +45,7 @@ export function ConfirmModal({
             </Pressable>
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

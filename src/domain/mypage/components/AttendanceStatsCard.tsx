@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { borderRadius, colors, spacing, typography } from '@/common/styles/theme';
 
 type AttendanceStatsCardProps = {
-  groupCount: number;
+  groupCount: number | undefined;
   attendCount: number;
   attendanceRate: number;
 };
@@ -16,7 +16,7 @@ export function AttendanceStatsCard({
   return (
     <View style={styles.card}>
       <View style={styles.stat}>
-        <Text style={styles.value}>{groupCount}</Text>
+        <Text style={styles.value}>{groupCount ?? '-'}</Text>
         <Text style={styles.label}>참여 모임</Text>
       </View>
 

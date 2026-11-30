@@ -1,16 +1,19 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmModal } from '@/common/components/ConfirmModal';
 import { ErrorView } from '@/common/components/ErrorView';
 import { LoadingView } from '@/common/components/LoadingView';
+import { TextField } from '@/common/components/TextField';
+import { Toast } from '@/common/components/Toast';
 import { borderRadius, colors, spacing, typography } from '@/common/styles/theme';
 
 import type { MainTabParamList, RootStackParamList } from '@/app/navigation';
@@ -19,11 +22,14 @@ import { KakaoIcon } from '@/domain/auth/components/KakaoIcon';
 import { AttendanceStatsCard } from '@/domain/mypage/components/AttendanceStatsCard';
 import { ProfileCard } from '@/domain/mypage/components/ProfileCard';
 import { SettingsListItem } from '@/domain/mypage/components/SettingsListItem';
+import { WeeklyAttendanceChart } from '@/domain/mypage/components/WeeklyAttendanceChart';
 import { useLogoutMutation } from '@/domain/mypage/hooks/useLogoutMutation';
 import { useMyGroupsQuery } from '@/domain/mypage/hooks/useMyGroupsQuery';
 import { useMyPageAttendanceQuery } from '@/domain/mypage/hooks/useMyPageAttendanceQuery';
 import { useMyPageProfileQuery } from '@/domain/mypage/hooks/useMyPageProfileQuery';
-import { useNotificationsQuery } from '@/domain/notification/hooks/useNotificationsQuery';
+import { useMyPageWeeklyAttendanceQuery } from '@/domain/mypage/hooks/useMyPageWeeklyAttendanceQuery';
+import { useWithdrawMutation } from '@/domain/mypage/hooks/useWithdrawMutation';
+import { useUnreadNotificationCountQuery } from '@/domain/notification/hooks/useUnreadNotificationCountQuery';
 
 type MyPageScreenProps = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'My'>,
@@ -43,32 +49,79 @@ export function MyPageScreen({ navigation }: MyPageScreenProps) {
     isLoading: isAttendanceLoading,
     isError: isAttendanceError,
   } = useMyPageAttendanceQuery();
+  const {
+    data: weeklyAttendance,
+    isLoading: isWeeklyAttendanceLoading,
+    isError: isWeeklyAttendanceError,
+  } = useMyPageWeeklyAttendanceQuery();
   const logoutMutation = useLogoutMutation();
-  const { data: notifications } = useNotificationsQuery();
+  const withdrawMutation = useWithdrawMutation();
+  const { data: unreadNotificationCount } = useUnreadNotificationCountQuery();
   const { data: groups } = useMyGroupsQuery();
-  // 로그아웃 확인 모달 표시 여부 (Figma node 761:17659)
-  const [pendingExitAction, setPendingExitAction] = useState<'logout' | null>(null);
+  // 로그아웃/탈퇴 확인 모달 표시 여부
+  const [isExitModalVisible, setIsExitModalVisible] = useState(false);
+  // 닫히는 페이드 동안 문구가 바뀌지 않도록 표시 여부와 분리해 유지
+  const [exitAction, setExitAction] = useState<'logout' | 'withdraw'>('logout');
+  const [withdrawReason, setWithdrawReason] = useState('');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const exitRequestInFlight = useRef(false);
+  const isExiting = logoutMutation.isPending || withdrawMutation.isPending;
 
   const isLoading = isProfileLoading || isAttendanceLoading;
   const isError = isProfileError || isAttendanceError;
-  const hasUnreadNotifications =
-    notifications?.some((notification) => !notification.isRead) ?? false;
+  const hasUnreadNotifications = (unreadNotificationCount ?? 0) > 0;
+
+  const handleOpenExit = (action: 'logout' | 'withdraw') => {
+    setExitAction(action);
+    setIsExitModalVisible(true);
+  };
+
+  const handleCloseExit = () => {
+    Keyboard.dismiss();
+    setIsExitModalVisible(false);
+    setWithdrawReason('');
+  };
 
   const handleConfirmExit = () => {
-    logoutMutation.mutate(undefined, {
-      onSettled: () => {
-        // 탭 내부가 아닌 최상위 스택을 초기화해야 시작 화면으로 이동함
-        navigation.getParent()?.reset({ index: 0, routes: [{ name: 'Start' }] });
-      },
-    });
+    if (!isExitModalVisible || exitRequestInFlight.current || isExiting) {
+      return;
+    }
 
-    setPendingExitAction(null);
+    // 상태가 다시 렌더링되기 전의 연속 탭도 중복 요청하지 않도록 막음
+    exitRequestInFlight.current = true;
+    if (exitAction === 'withdraw') {
+      withdrawMutation.mutate(withdrawReason, {
+        onSuccess: () => {
+          navigation.getParent()?.reset({ index: 0, routes: [{ name: 'Start' }] });
+        },
+        onError: (error) => {
+          setErrorMessage(
+            axios.isAxiosError(error) && error.response?.status === 409
+              ? '모임장으로 있는 모임이 있어 탈퇴할 수 없어요. 모임장을 위임한 뒤 다시 시도해 주세요.'
+              : '회원 탈퇴에 실패했어요. 잠시 후 다시 시도해 주세요.',
+          );
+        },
+        onSettled: () => {
+          exitRequestInFlight.current = false;
+        },
+      });
+    } else {
+      logoutMutation.mutate(undefined, {
+        onSettled: () => {
+          exitRequestInFlight.current = false;
+          // 탭 내부가 아닌 최상위 스택을 초기화해야 시작 화면으로 이동함
+          navigation.getParent()?.reset({ index: 0, routes: [{ name: 'Start' }] });
+        },
+      });
+    }
+
+    handleCloseExit();
   };
 
   const handleNotificationSettingsPress = () => navigation.navigate('NotificationSettings');
   const handleEditProfilePress = () => navigation.navigate('ProfileEdit');
 
-  // TODO: 내 모임 관리/결제수단 등록/문제 신고/프리미엄/회원 탈퇴 화면(API)이 아직 없어 우선 자리만 만들어 둠
+  // TODO: 내 모임 관리/결제수단 등록/문제 신고/프리미엄 화면(API)이 아직 없어 우선 자리만 만들어 둠
   const noop = () => {};
 
   return (
@@ -93,12 +146,14 @@ export function MyPageScreen({ navigation }: MyPageScreenProps) {
           <ProfileCard profile={profile} onEditPress={handleEditProfilePress} />
 
           <AttendanceStatsCard
-            groupCount={groups?.length ?? 0}
+            groupCount={groups?.length}
             attendCount={attendance.attendCount}
             attendanceRate={attendance.attendanceRate}
           />
 
-          {/* TODO: 주차별 참석률 API가 없어 WeeklyAttendanceChart(최근 6주 참석)는 API 추가 후 다시 노출 */}
+          {!isWeeklyAttendanceLoading && !isWeeklyAttendanceError && weeklyAttendance && (
+            <WeeklyAttendanceChart weeks={weeklyAttendance} />
+          )}
 
           <Pressable style={styles.premiumBanner} onPress={noop}>
             <KakaoIcon size={36} background />
@@ -117,7 +172,7 @@ export function MyPageScreen({ navigation }: MyPageScreenProps) {
           <View style={styles.settingsCard}>
             <SettingsListItem
               label="내 모임 관리"
-              badge={{ label: String(groups?.length ?? 0), variant: 'accent' }}
+              badge={{ label: String(groups?.length ?? '-'), variant: 'accent' }}
               onPress={noop}
             />
             <SettingsListItem label="알림 설정" onPress={handleNotificationSettingsPress} />
@@ -130,10 +185,18 @@ export function MyPageScreen({ navigation }: MyPageScreenProps) {
           </View>
 
           <View style={styles.exitRow}>
-            <Pressable onPress={() => setPendingExitAction('logout')} hitSlop={8}>
+            <Pressable
+              onPress={() => handleOpenExit('logout')}
+              disabled={isExiting}
+              hitSlop={8}
+            >
               <Text style={styles.logoutLabel}>로그아웃</Text>
             </Pressable>
-            <Pressable onPress={noop} hitSlop={8}>
+            <Pressable
+              onPress={() => handleOpenExit('withdraw')}
+              disabled={isExiting}
+              hitSlop={8}
+            >
               <Text style={styles.withdrawLabel}>회원 탈퇴</Text>
             </Pressable>
           </View>
@@ -141,11 +204,24 @@ export function MyPageScreen({ navigation }: MyPageScreenProps) {
       )}
 
       <ConfirmModal
-        visible={pendingExitAction === 'logout'}
-        message="정말 로그아웃 하시겠어요?"
-        onCancel={() => setPendingExitAction(null)}
+        visible={isExitModalVisible}
+        message={exitAction === 'withdraw' ? '정말 탈퇴하시겠어요?' : '정말 로그아웃 하시겠어요?'}
+        onCancel={handleCloseExit}
         onConfirm={handleConfirmExit}
-      />
+      >
+        {exitAction === 'withdraw' && (
+          <View style={styles.withdrawReason}>
+            {/* 한글 조합 중 입력이 씹히지 않도록 비제어 입력을 사용함 (ProfileEditScreen 참고) */}
+            <TextField
+              label="탈퇴 사유 (선택)"
+              defaultValue=""
+              onChangeText={setWithdrawReason}
+              maxLength={200}
+            />
+          </View>
+        )}
+      </ConfirmModal>
+      {errorMessage && <Toast message={errorMessage} onDismiss={() => setErrorMessage(null)} />}
     </SafeAreaView>
   );
 }
@@ -262,6 +338,9 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     // Figma 실제 값(#49454F) — 알림 화면의 읽음 처리된 본문 색과 동일해 재사용
     color: colors.notifReadText,
+  },
+  withdrawReason: {
+    width: '100%',
   },
   withdrawLabel: {
     ...typography.caption,
