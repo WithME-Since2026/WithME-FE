@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   KeyboardAvoidingView,
@@ -11,17 +11,21 @@ import {
 } from 'react-native';
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/common/components/Button';
+import { ConfirmModal } from '@/common/components/ConfirmModal';
 import { ScreenHeader } from '@/common/components/ScreenHeader';
 import { TextField } from '@/common/components/TextField';
 import { colors, spacing, typography } from '@/common/styles/theme';
+import type { ApiResponse } from '@/common/types/api';
 
 import type { RootStackParamList } from '@/app/navigation';
 
 import { KakaoIcon } from '@/domain/auth/components/KakaoIcon';
 import { useLoginMutation } from '@/domain/auth/hooks/useLoginMutation';
+import { useRestoreAccountMutation } from '@/domain/auth/hooks/useRestoreAccountMutation';
 
 type LoginScreenProps = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
@@ -30,12 +34,61 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
 
-  const { mutate: login, isPending, isError } = useLoginMutation();
+  const [restoreToken, setRestoreToken] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string>();
+  const isRestoring = useRef(false);
 
-  const isSubmitDisabled = !loginId || !password;
+  const { mutate: login, isPending } = useLoginMutation();
+  const { mutate: restoreAccount, isPending: isRestorePending } = useRestoreAccountMutation();
+
+  const isSubmitDisabled = !loginId || !password || isRestorePending;
 
   const handleLoginPress = () => {
-    login({ localId: loginId, password }, { onSuccess: () => navigation.replace('Main') });
+    if (isPending || isRestoring.current) return;
+
+    setErrorMessage(undefined);
+    setRestoreToken(null);
+    login(
+      { localId: loginId, password },
+      {
+        onSuccess: () => navigation.replace('Main'),
+        onError: (error) => {
+          if (
+            axios.isAxiosError<ApiResponse<{ restoreToken?: unknown }>>(error) &&
+            error.response?.status === 403 &&
+            typeof error.response.data?.data?.restoreToken === 'string'
+          ) {
+            setRestoreToken(error.response.data.data.restoreToken);
+            return;
+          }
+          setErrorMessage('아이디 또는 비밀번호를 확인해주세요.');
+        },
+      },
+    );
+  };
+
+  const handleRestoreConfirm = () => {
+    if (restoreToken === null || isRestoring.current) return;
+
+    // 상태 반영 전 연속 탭도 막고, 일회용 토큰은 요청 직후 화면에서 버림
+    isRestoring.current = true;
+    setRestoreToken(null);
+    restoreAccount(
+      { restoreToken },
+      {
+        onSuccess: () => navigation.replace('Main'),
+        onError: (error) => {
+          setErrorMessage(
+            axios.isAxiosError(error) && error.response?.status === 400
+              ? '복구 시간이 만료되었어요. 다시 로그인해 주세요.'
+              : '계정 복구에 실패했어요. 다시 로그인해 주세요.',
+          );
+        },
+        onSettled: () => {
+          isRestoring.current = false;
+        },
+      },
+    );
   };
 
   const handleKakaoLogin = () => {
@@ -83,14 +136,14 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
               onChangeText={setPassword}
               autoComplete="password"
               secureToggle
-              errorMessage={isError ? '아이디 또는 비밀번호를 확인해주세요.' : undefined}
+              errorMessage={errorMessage}
             />
           </View>
 
           <Button
             label="로그인"
             onPress={handleLoginPress}
-            loading={isPending}
+            loading={isPending || isRestorePending}
             disabled={isSubmitDisabled}
             style={styles.loginButton}
           />
@@ -125,6 +178,14 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
+      <ConfirmModal
+        visible={restoreToken !== null}
+        message="탈퇴한 계정이에요. 계정을 복구할까요? 참여 중이던 모임은 복구되지 않아 다시 초대받아야 해요."
+        cancelLabel="취소"
+        confirmLabel="복구"
+        onCancel={() => setRestoreToken(null)}
+        onConfirm={handleRestoreConfirm}
+      />
     </SafeAreaView>
   );
 }

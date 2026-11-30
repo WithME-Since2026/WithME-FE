@@ -6,7 +6,7 @@ export function isValidEmail(email: string) {
 }
 
 export function isValidEmailCode(code: string) {
-  return code.length === EMAIL_CODE_LENGTH;
+  return code.length === EMAIL_CODE_LENGTH && /^[0-9]+$/.test(code);
 }
 
 export const PASSWORD_MIN_LENGTH = 8;
@@ -27,8 +27,7 @@ export function getPasswordRuleStatus(password: string): PasswordRuleStatus {
   };
 }
 
-// 특수문자 포함은 선택 조건이라 필수 통과 조건에서 제외
+// 특수문자는 선택이며, 영문·숫자와 @$!%*#?& 외의 문자는 허용하지 않음
 export function isPasswordValid(password: string) {
-  const status = getPasswordRuleStatus(password);
-  return status.minLength && status.hasLetter && status.hasNumber;
+  return /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$/.test(password);
 }

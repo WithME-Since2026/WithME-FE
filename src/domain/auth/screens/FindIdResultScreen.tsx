@@ -12,7 +12,7 @@ type FindIdResultScreenProps = NativeStackScreenProps<RootStackParamList, 'FindI
 
 // 이메일 인증 완료 후 찾은 아이디를 보여주고 로그인 화면으로 이동시키는 화면
 export function FindIdResultScreen({ navigation, route }: FindIdResultScreenProps) {
-  const { loginId } = route.params;
+  const { localId } = route.params;
 
   const handleLoginPress = () => {
     navigation.replace('Login');
@@ -30,7 +30,7 @@ export function FindIdResultScreen({ navigation, route }: FindIdResultScreenProp
             <Text style={styles.checkMark}>✓</Text>
           </View>
           <Text style={styles.title}>인증이 완료되었습니다</Text>
-          <Text style={styles.loginId}>{loginId}</Text>
+          <Text style={styles.loginId}>{localId}</Text>
         </View>
 
         <View style={styles.footer}>
