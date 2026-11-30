@@ -17,6 +17,7 @@ export function useReadNotificationMutation() {
             : notification,
         ),
       );
+      queryClient.invalidateQueries({ queryKey: notificationQueryKeys.unreadCount });
     },
   });
 }

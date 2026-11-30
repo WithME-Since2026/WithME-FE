@@ -13,6 +13,7 @@ export function useReadAllNotificationsMutation() {
       queryClient.setQueryData<NotificationResponse[]>(notificationQueryKeys.all, (previous) =>
         previous?.map((notification) => ({ ...notification, isRead: true })),
       );
+      queryClient.invalidateQueries({ queryKey: notificationQueryKeys.unreadCount });
     },
   });
 }
