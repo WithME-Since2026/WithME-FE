@@ -2,7 +2,7 @@ import { toDateKey } from '@/common/utils/date';
 
 import type { CalendarEventResponse, CalendarMonthResponse } from '@/domain/calendar/types';
 
-// GET /api/v1/calender 연동 전까지 통합 캘린더뷰를 확인할 수 있도록 요청한 달 기준으로 생성하는 mock 데이터
+// GET /api/v1/calendar 연동 전까지 통합 캘린더뷰를 확인할 수 있도록 요청한 달 기준으로 생성하는 mock 데이터
 export function getMockCalendarMonth(year: number, month: number): CalendarMonthResponse {
   const day = (value: number) => toDateKey(year, month, value);
 

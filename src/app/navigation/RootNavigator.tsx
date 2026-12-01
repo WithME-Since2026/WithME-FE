@@ -11,7 +11,6 @@ import { setOnSessionExpired } from '@/common/api/apiClient';
 
 import { MainTabNavigator, type MainTabParamList } from './MainTabNavigator';
 
-
 import { FindAccountScreen } from '@/domain/auth/screens/FindAccountScreen';
 import { FindIdResultScreen } from '@/domain/auth/screens/FindIdResultScreen';
 import { LoginScreen } from '@/domain/auth/screens/LoginScreen';
@@ -44,8 +43,8 @@ export type RootStackParamList = {
   // 회원가입 폼 입력값을 들고 이름 입력 화면으로 넘어가 nickname과 함께 가입 API 호출
   NameInput: { signUpRequest: Omit<SignUpRequest, 'nickname'> };
   FindAccount: { initialTab?: 'ID' | 'PASSWORD' } | undefined;
-  FindIdResult: { loginId: string };
-  ResetPassword: { loginId: string; email: string; code: string };
+  FindIdResult: { localId: string };
+  ResetPassword: { email: string; code: string };
   Onboarding: undefined;
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
   MeetingDetail: { meetingId: number };

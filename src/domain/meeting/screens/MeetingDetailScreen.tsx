@@ -91,7 +91,11 @@ export function MeetingDetailScreen({ route, navigation }: MeetingDetailScreenPr
   const currentAttendanceStatus = myAttendanceStatus ?? meeting.myAttendanceStatus;
   const displayedAttendance =
     myAttendanceStatus && myAttendanceStatus !== meeting.myAttendanceStatus
-      ? applyMyAttendanceAdjustment(meeting.attendance, meeting.myAttendanceStatus, myAttendanceStatus)
+      ? applyMyAttendanceAdjustment(
+          meeting.attendance,
+          meeting.myAttendanceStatus,
+          myAttendanceStatus,
+        )
       : meeting.attendance;
 
   return (
@@ -114,7 +118,11 @@ export function MeetingDetailScreen({ route, navigation }: MeetingDetailScreenPr
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.meeting.primary} />
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={refetch}
+            tintColor={colors.meeting.primary}
+          />
         }
       >
         <MeetingDetailInfoCard

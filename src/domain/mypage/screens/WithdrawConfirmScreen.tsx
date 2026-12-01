@@ -4,10 +4,12 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorView } from '@/common/components/ErrorView';
 import { LoadingView } from '@/common/components/LoadingView';
+import { Toast } from '@/common/components/Toast';
 import { borderRadius, colors, spacing, typography } from '@/common/styles/theme';
 
 import type { RootStackParamList } from '@/app/navigation';
@@ -15,13 +17,14 @@ import type { RootStackParamList } from '@/app/navigation';
 import { WithdrawStepHeader } from '@/domain/mypage/components/WithdrawStepHeader';
 import { useMyGroupsQuery } from '@/domain/mypage/hooks/useMyGroupsQuery';
 import { useMyPageAttendanceQuery } from '@/domain/mypage/hooks/useMyPageAttendanceQuery';
+import { useWithdrawMutation } from '@/domain/mypage/hooks/useWithdrawMutation';
 
 type WithdrawConfirmScreenProps = NativeStackScreenProps<RootStackParamList, 'WithdrawConfirm'>;
 
 const WITHDRAW_CONFIRM_PHRASE = '탈퇴합니다';
 
 // 회원 탈퇴 3/3: 데이터 유실 확인 체크 + "탈퇴합니다" 문구 입력을 모두 마쳐야 탈퇴 버튼이 활성화되는 최종 확인 화면 (Figma node 885:20)
-export function WithdrawConfirmScreen({ navigation }: WithdrawConfirmScreenProps) {
+export function WithdrawConfirmScreen({ navigation, route }: WithdrawConfirmScreenProps) {
   const {
     data: attendance,
     isLoading: isAttendanceLoading,
@@ -30,18 +33,32 @@ export function WithdrawConfirmScreen({ navigation }: WithdrawConfirmScreenProps
   const { data: groups, isLoading: isGroupsLoading, isError: isGroupsError } = useMyGroupsQuery();
   const [isDataLossChecked, setIsDataLossChecked] = useState(false);
   const [confirmText, setConfirmText] = useState('');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const withdrawMutation = useWithdrawMutation();
 
   const isLoading = isAttendanceLoading || isGroupsLoading;
   const isError = isAttendanceError || isGroupsError;
-  const isWithdrawEnabled = isDataLossChecked && confirmText === WITHDRAW_CONFIRM_PHRASE;
+  const isWithdrawEnabled =
+    isDataLossChecked && confirmText === WITHDRAW_CONFIRM_PHRASE && !withdrawMutation.isPending;
 
-  // TODO: 회원 탈퇴 API가 아직 명세되지 않아, 연동 전까지 완료 화면으로 이동하는 것으로 시뮬레이션
   const handleWithdrawPress = () => {
     if (!isWithdrawEnabled) {
       return;
     }
 
-    navigation.navigate('WithdrawComplete');
+    // 서버는 사유를 문자열 하나로 받으므로 선택 사유와 상세 내용을 합쳐 보냄
+    const reason = [route.params?.reason, route.params?.detail?.trim()].filter(Boolean).join(': ');
+    withdrawMutation.mutate(reason, {
+      // 세션이 정리된 뒤라 뒤로 가기로 탈퇴 단계에 돌아오지 않도록 스택을 초기화
+      onSuccess: () => navigation.reset({ index: 0, routes: [{ name: 'WithdrawComplete' }] }),
+      onError: (error) => {
+        setErrorMessage(
+          axios.isAxiosError(error) && error.response?.status === 409
+            ? '모임장으로 있는 모임이 있어 탈퇴할 수 없어요. 모임장을 위임한 뒤 다시 시도해 주세요.'
+            : '회원 탈퇴에 실패했어요. 잠시 후 다시 시도해 주세요.',
+        );
+      },
+    });
   };
 
   const handleCancelPress = () => navigation.navigate('Main', { screen: 'My' });
@@ -118,6 +135,7 @@ export function WithdrawConfirmScreen({ navigation }: WithdrawConfirmScreenProps
           </Pressable>
         </ScrollView>
       )}
+      {errorMessage && <Toast message={errorMessage} onDismiss={() => setErrorMessage(null)} />}
     </SafeAreaView>
   );
 }

@@ -19,11 +19,13 @@ import { KakaoIcon } from '@/domain/auth/components/KakaoIcon';
 import { AttendanceStatsCard } from '@/domain/mypage/components/AttendanceStatsCard';
 import { ProfileCard } from '@/domain/mypage/components/ProfileCard';
 import { SettingsListItem } from '@/domain/mypage/components/SettingsListItem';
+import { WeeklyAttendanceChart } from '@/domain/mypage/components/WeeklyAttendanceChart';
 import { useLogoutMutation } from '@/domain/mypage/hooks/useLogoutMutation';
 import { useMyGroupsQuery } from '@/domain/mypage/hooks/useMyGroupsQuery';
 import { useMyPageAttendanceQuery } from '@/domain/mypage/hooks/useMyPageAttendanceQuery';
 import { useMyPageProfileQuery } from '@/domain/mypage/hooks/useMyPageProfileQuery';
-import { useNotificationsQuery } from '@/domain/notification/hooks/useNotificationsQuery';
+import { useMyPageWeeklyAttendanceQuery } from '@/domain/mypage/hooks/useMyPageWeeklyAttendanceQuery';
+import { useUnreadNotificationCountQuery } from '@/domain/notification/hooks/useUnreadNotificationCountQuery';
 
 type MyPageScreenProps = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'My'>,
@@ -43,33 +45,41 @@ export function MyPageScreen({ navigation }: MyPageScreenProps) {
     isLoading: isAttendanceLoading,
     isError: isAttendanceError,
   } = useMyPageAttendanceQuery();
+  const {
+    data: weeklyAttendance,
+    isLoading: isWeeklyAttendanceLoading,
+    isError: isWeeklyAttendanceError,
+  } = useMyPageWeeklyAttendanceQuery();
   const logoutMutation = useLogoutMutation();
-  const { data: notifications } = useNotificationsQuery();
+  const { data: unreadNotificationCount } = useUnreadNotificationCountQuery();
   const { data: groups } = useMyGroupsQuery();
-  // 로그아웃 확인 모달 표시 여부 (Figma node 761:17659)
-  const [pendingExitAction, setPendingExitAction] = useState<'logout' | null>(null);
+  const [isLogoutModalVisible, setIsLogoutModalVisible] = useState(false);
+  const isExiting = logoutMutation.isPending;
 
   const isLoading = isProfileLoading || isAttendanceLoading;
   const isError = isProfileError || isAttendanceError;
-  const hasUnreadNotifications =
-    notifications?.some((notification) => !notification.isRead) ?? false;
+  const hasUnreadNotifications = (unreadNotificationCount ?? 0) > 0;
 
-  const handleConfirmExit = () => {
+  const handleConfirmLogout = () => {
+    // 모달이 닫히기 전의 연속 탭도 중복 요청하지 않도록 막음
+    if (!isLogoutModalVisible || isExiting) {
+      return;
+    }
+
+    setIsLogoutModalVisible(false);
     logoutMutation.mutate(undefined, {
       onSettled: () => {
         // 탭 내부가 아닌 최상위 스택을 초기화해야 시작 화면으로 이동함
         navigation.getParent()?.reset({ index: 0, routes: [{ name: 'Start' }] });
       },
     });
-
-    setPendingExitAction(null);
   };
 
   const handleNotificationSettingsPress = () => navigation.navigate('NotificationSettings');
   const handleEditProfilePress = () => navigation.navigate('ProfileEdit');
   const handleWithdrawPress = () => navigation.navigate('Withdraw');
 
-  // TODO: 내 모임 관리/결제수단 등록/문제 신고/프리미엄/회원 탈퇴 화면(API)이 아직 없어 우선 자리만 만들어 둠
+  // TODO: 내 모임 관리/결제수단 등록/문제 신고/프리미엄 화면(API)이 아직 없어 우선 자리만 만들어 둠
   const noop = () => {};
 
   return (
@@ -94,12 +104,14 @@ export function MyPageScreen({ navigation }: MyPageScreenProps) {
           <ProfileCard profile={profile} onEditPress={handleEditProfilePress} />
 
           <AttendanceStatsCard
-            groupCount={groups?.length ?? 0}
+            groupCount={groups?.length}
             attendCount={attendance.attendCount}
             attendanceRate={attendance.attendanceRate}
           />
 
-          {/* TODO: 주차별 참석률 API가 없어 WeeklyAttendanceChart(최근 6주 참석)는 API 추가 후 다시 노출 */}
+          {!isWeeklyAttendanceLoading && !isWeeklyAttendanceError && weeklyAttendance && (
+            <WeeklyAttendanceChart weeks={weeklyAttendance} />
+          )}
 
           <Pressable style={styles.premiumBanner} onPress={noop}>
             <KakaoIcon size={36} background />
@@ -118,7 +130,7 @@ export function MyPageScreen({ navigation }: MyPageScreenProps) {
           <View style={styles.settingsCard}>
             <SettingsListItem
               label="내 모임 관리"
-              badge={{ label: String(groups?.length ?? 0), variant: 'accent' }}
+              badge={{ label: String(groups?.length ?? '-'), variant: 'accent' }}
               onPress={noop}
             />
             <SettingsListItem label="알림 설정" onPress={handleNotificationSettingsPress} />
@@ -131,10 +143,14 @@ export function MyPageScreen({ navigation }: MyPageScreenProps) {
           </View>
 
           <View style={styles.exitRow}>
-            <Pressable onPress={() => setPendingExitAction('logout')} hitSlop={8}>
+            <Pressable
+              onPress={() => setIsLogoutModalVisible(true)}
+              disabled={isExiting}
+              hitSlop={8}
+            >
               <Text style={styles.logoutLabel}>로그아웃</Text>
             </Pressable>
-            <Pressable onPress={handleWithdrawPress} hitSlop={8}>
+            <Pressable onPress={handleWithdrawPress} disabled={isExiting} hitSlop={8}>
               <Text style={styles.withdrawLabel}>회원 탈퇴</Text>
             </Pressable>
           </View>
@@ -142,10 +158,10 @@ export function MyPageScreen({ navigation }: MyPageScreenProps) {
       )}
 
       <ConfirmModal
-        visible={pendingExitAction === 'logout'}
+        visible={isLogoutModalVisible}
         message="정말 로그아웃 하시겠어요?"
-        onCancel={() => setPendingExitAction(null)}
-        onConfirm={handleConfirmExit}
+        onCancel={() => setIsLogoutModalVisible(false)}
+        onConfirm={handleConfirmLogout}
       />
     </SafeAreaView>
   );
