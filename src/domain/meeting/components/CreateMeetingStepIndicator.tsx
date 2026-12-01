@@ -27,7 +27,11 @@ export function CreateMeetingStepIndicator({ currentStep }: CreateMeetingStepInd
           <View key={item.step} style={styles.stepColumn}>
             <View style={styles.connectorRow}>
               <View
-                style={[styles.connector, index === 0 && styles.connectorHidden, leftConnectorActive && styles.connectorActive]}
+                style={[
+                  styles.connector,
+                  index === 0 && styles.connectorHidden,
+                  leftConnectorActive && styles.connectorActive,
+                ]}
               />
               <View
                 style={[

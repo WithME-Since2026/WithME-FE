@@ -11,7 +11,6 @@ import { setOnSessionExpired } from '@/common/api/apiClient';
 
 import { MainTabNavigator, type MainTabParamList } from './MainTabNavigator';
 
-
 import { FindAccountScreen } from '@/domain/auth/screens/FindAccountScreen';
 import { FindIdResultScreen } from '@/domain/auth/screens/FindIdResultScreen';
 import { LoginScreen } from '@/domain/auth/screens/LoginScreen';

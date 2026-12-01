@@ -192,7 +192,9 @@ export function FindAccountScreen({ navigation, route }: FindAccountScreenProps)
               emailErrorMessage={
                 !isEmailFormatValid ? '올바른 이메일 형식이 아닙니다.' : sendErrorMessage
               }
-              isSendDisabled={!isEmailFormatValid || !identifierValue || findLoginIdMutation.isPending}
+              isSendDisabled={
+                !isEmailFormatValid || !identifierValue || findLoginIdMutation.isPending
+              }
               hasSentCode={hasSentCode}
               isSendingCode={sendCodeMutation.isPending}
               onSendCode={handleSendCode}
