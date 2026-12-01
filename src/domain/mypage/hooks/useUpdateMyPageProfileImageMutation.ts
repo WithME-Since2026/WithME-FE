@@ -9,7 +9,8 @@ export function useUpdateMyPageProfileImageMutation() {
 
   return useMutation({
     mutationFn: updateMyPageProfileImage,
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
+      await queryClient.cancelQueries({ queryKey: myPageQueryKeys.profile() });
       queryClient.setQueryData<MyPageProfileResponse>(myPageQueryKeys.profile(), (profile) =>
         profile ? { ...profile, profileImg: data.profileImg } : profile,
       );

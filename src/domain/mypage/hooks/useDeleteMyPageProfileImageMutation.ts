@@ -9,7 +9,8 @@ export function useDeleteMyPageProfileImageMutation() {
 
   return useMutation({
     mutationFn: deleteMyPageProfileImage,
-    onSuccess: () => {
+    onSuccess: async () => {
+      await queryClient.cancelQueries({ queryKey: myPageQueryKeys.profile() });
       queryClient.setQueryData<MyPageProfileResponse>(myPageQueryKeys.profile(), (profile) =>
         profile ? { ...profile, profileImg: null } : profile,
       );
