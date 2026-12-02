@@ -193,9 +193,9 @@ export function TodoCreateSheet({
                   </View>
                 </Pressable>
 
-                {/* TODO: 시간/반복은 아직 BE CreateTodoRequest에 없는 필드라 __DEV__ 밖에서는
-                    createTodo가 이 값들을 서버로 보내지 않고 버린다(todoApi.ts 참고) — 지금은
-                    입력해도 저장되지 않는다. BE 필드가 추가되기 전까지는 알려진 제약이다 */}
+                {/* TODO: BE에 시간 컬럼이 없고 반복 규칙(RecurrenceRequest)은 FE와 모양이 달라
+                    createTodo가 이 값들을 서버로 보내지 않는다(todoApi.ts 참고) — 지금은 입력해도
+                    저장되지 않는다. 반복 연동 및 BE 시간 필드 추가 전까지의 알려진 제약이다 */}
                 <Pressable style={styles.field} onPress={() => setIsTimePickerOpen(true)}>
                   <Text style={styles.fieldLabel}>시간</Text>
                   <View style={styles.rowValueLine}>

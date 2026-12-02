@@ -1,43 +1,41 @@
 import { apiClient } from '@/common/api/apiClient';
 import type { ApiResponse } from '@/common/types/api';
 
-import {
-  createMockTodo,
-  deleteMockTodo,
-  getMockTodoList,
-  updateMockTodo,
-  updateMockTodoCompletion,
-  updateMockTodoDate,
-} from '@/domain/todo/api/mockTodoData';
 import type {
   CreateTodoRequest,
   TodoListResponse,
+  TodoPageResponse,
   TodoResponse,
   UpdateTodoCompletionRequest,
   UpdateTodoDateRequest,
   UpdateTodoRequest,
 } from '@/domain/todo/types';
 
-export async function getTodoList() {
-  // TODO: 백엔드 Todo 목록 조회 API(GET /api/v1/todo/list) 연동 전까지 mock 데이터 사용
-  if (__DEV__) {
-    return getMockTodoList();
+const TODO_LIST_PAGE_SIZE = 100;
+
+// BE는 페이지 단위(기본 20개)로 내려주므로 hasNext가 false가 될 때까지 모두 받아 { todos } 형태로 돌려준다
+export async function getTodoList(): Promise<TodoListResponse> {
+  const todos: TodoResponse[] = [];
+  let page = 0;
+  let hasNext = true;
+
+  while (hasNext) {
+    const response = await apiClient.get<ApiResponse<TodoPageResponse>>('/api/v1/todo/list', {
+      params: { page, size: TODO_LIST_PAGE_SIZE },
+    });
+    const { content, hasNext: hasNextPage } = response.data.data;
+
+    // BE의 recurrence 응답은 FE TodoRecurrenceRule과 모양이 달라 반복 연동 전까지 사용하지 않는다
+    todos.push(...content.map((todo) => ({ ...todo, recurrence: null })));
+    hasNext = hasNextPage;
+    page += 1;
   }
 
-  const response = await apiClient.get<ApiResponse<TodoListResponse>>('/api/v1/todo/list');
-
-  return response.data.data;
+  return { todos };
 }
 
 export async function createTodo(request: CreateTodoRequest) {
-  // 로그인 없이 __DEV__ 바로가기로 들어온 경우 실제 유저 세션이 없어 mock으로 처리
-  if (__DEV__) {
-    return createMockTodo(request);
-  }
-
-  // dueTime/recurrence는 BE CreateTodoRequest에 없는 FE 전용 필드라, 그대로 보내면 BE가
-  // 모르는 프로퍼티로 400을 던진다 (fail-on-unknown-properties 기본값 true). BE가 실제로
-  // 받는 필드만 골라서 보낸다 — 백엔드 API 추천 참고
+  // dueTime/recurrence는 BE CreateTodoRequest와 다른 FE 전용 필드라 BE가 받는 필드만 골라서 보낸다
   const { title, dueDate, categoryId, notificationStatus } = request;
   const response = await apiClient.post<ApiResponse<TodoResponse>>('/api/v1/todo', {
     title,
@@ -49,44 +47,37 @@ export async function createTodo(request: CreateTodoRequest) {
   return response.data.data;
 }
 
-// TODO: BE에 아직 할 일 수정 엔드포인트가 없음 (Todo.update()는 엔티티에 이미 있으나 컨트롤러 미구현)
 export async function updateTodo(request: UpdateTodoRequest) {
-  if (__DEV__) {
-    return updateMockTodo(request);
-  }
-
-  const response = await apiClient.patch<ApiResponse<TodoResponse>>('/api/v1/todo', request);
+  // recurrence는 BE UpdateTodoRequest와 모양이 달라 반복 연동 전까지 보내지 않는다.
+  // TODO: BE는 categoryId: null을 "기존 값 유지"로 처리해 카테고리를 "없음"으로 되돌릴 수 없다 (BE 확인 필요)
+  const { todoId, title, categoryId, notificationStatus } = request;
+  const response = await apiClient.patch<ApiResponse<TodoResponse>>('/api/v1/todo', {
+    todoId,
+    title,
+    categoryId,
+    notificationStatus,
+  });
 
   return response.data.data;
 }
 
-// TODO: BE에 아직 날짜 수정 엔드포인트가 없음 (계획된 PATCH /api/v1/todo/date, 백엔드 API 추천 참고)
 export async function updateTodoDate(request: UpdateTodoDateRequest) {
-  if (__DEV__) {
-    return updateMockTodoDate(request);
-  }
-
-  const response = await apiClient.patch<ApiResponse<TodoResponse>>('/api/v1/todo/date', request);
+  // dueTime/isPostponed는 FE 전용 필드라 BE가 받는 todoId, dueDate만 보낸다
+  const { todoId, dueDate } = request;
+  const response = await apiClient.patch<ApiResponse<TodoResponse>>('/api/v1/todo/date', {
+    todoId,
+    dueDate,
+  });
 
   return response.data.data;
 }
 
-// TODO: BE에 아직 할 일 삭제 엔드포인트가 없음. 계획된 DELETE /api/v1/todo는 경로에 id가 없고
-// body로 todoId를 받는 방식이라(Category의 PATCH와 동일한 컨벤션) path param 대신 body로 보낸다
+// DELETE는 경로에 id가 없고 body로 todoId를 받으므로 axios의 data 옵션으로 보낸다
 export async function deleteTodo(todoId: number) {
-  if (__DEV__) {
-    return deleteMockTodo(todoId);
-  }
-
   await apiClient.delete('/api/v1/todo', { data: { todoId } });
 }
 
-// TODO: BE에 아직 완료 토글 엔드포인트가 없음 (계획된 PATCH /api/v1/todo/completion, 백엔드 API 추천 참고)
 export async function updateTodoCompletion(request: UpdateTodoCompletionRequest) {
-  if (__DEV__) {
-    return updateMockTodoCompletion(request);
-  }
-
   const response = await apiClient.patch<ApiResponse<TodoResponse>>(
     '/api/v1/todo/completion',
     request,
