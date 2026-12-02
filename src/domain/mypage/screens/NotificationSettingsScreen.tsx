@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
@@ -6,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorView } from '@/common/components/ErrorView';
 import { LoadingView } from '@/common/components/LoadingView';
+import { Toast } from '@/common/components/Toast';
 import { ToggleSwitch } from '@/common/components/ToggleSwitch';
 import { borderRadius, colors, spacing, typography } from '@/common/styles/theme';
 
@@ -25,7 +28,10 @@ type NotificationSettingsScreenProps = NativeStackScreenProps<
 // 마이페이지 설정 목록의 "알림 설정"을 누르면 이동하는 전용 화면 (기존 인라인 드롭다운 패널을 화면 전환으로 대체)
 export function NotificationSettingsScreen({ navigation }: NotificationSettingsScreenProps) {
   const { data: notificationSettings, isLoading, isError } = useNotificationSettingsQuery();
-  const updateNotificationSettingsMutation = useUpdateNotificationSettingsMutation();
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const updateNotificationSettingsMutation = useUpdateNotificationSettingsMutation(() =>
+    setErrorMessage('알림 설정 저장에 실패했어요. 잠시 후 다시 시도해 주세요.'),
+  );
 
   // 서버엔 "전체" 필드가 없어 개별 알림 중 하나라도 켜져 있으면 켜짐으로 표시하고, 전체 토글은 세 값을 한 번에 변경
   const isPushAllOn = notificationSettings
@@ -33,11 +39,13 @@ export function NotificationSettingsScreen({ navigation }: NotificationSettingsS
     : false;
 
   const handleTogglePushAll = () => {
-    const next = !isPushAllOn;
-    updateNotificationSettingsMutation.mutate({
-      notifyGroupRemind: next,
-      notifyTodoDeadline: next,
-      notifyGroupInvite: next,
+    updateNotificationSettingsMutation.mutate((settings) => {
+      const next = !Object.values(settings).some(Boolean);
+      return {
+        notifyGroupRemind: next,
+        notifyTodoDeadline: next,
+        notifyGroupInvite: next,
+      };
     });
   };
 
@@ -46,10 +54,9 @@ export function NotificationSettingsScreen({ navigation }: NotificationSettingsS
       return;
     }
 
-    updateNotificationSettingsMutation.mutate({
-      ...notificationSettings,
-      [key]: !notificationSettings[key],
-    });
+    updateNotificationSettingsMutation.mutate((settings) => ({
+      [key]: !settings[key],
+    }));
   };
 
   // TODO: 카카오 알림톡 구독 화면이 아직 없어 자리만 만들어 둠
@@ -120,6 +127,7 @@ export function NotificationSettingsScreen({ navigation }: NotificationSettingsS
           </View>
         </ScrollView>
       )}
+      {errorMessage && <Toast message={errorMessage} onDismiss={() => setErrorMessage(null)} />}
     </SafeAreaView>
   );
 }

@@ -6,6 +6,7 @@ export const myPageQueryKeys = {
   all: ['mypage'] as const,
   profile: () => [...myPageQueryKeys.all, 'profile'] as const,
   attendance: () => [...myPageQueryKeys.all, 'attendance'] as const,
+  weeklyAttendance: () => [...myPageQueryKeys.all, 'attendance', 'weekly', 6] as const,
   notificationSettings: () => [...myPageQueryKeys.all, 'notification-settings'] as const,
   groups: () => [...myPageQueryKeys.all, 'groups'] as const,
 };

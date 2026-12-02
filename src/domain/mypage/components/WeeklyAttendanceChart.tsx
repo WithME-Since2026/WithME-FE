@@ -5,7 +5,6 @@ import { colors, spacing, typography } from '@/common/styles/theme';
 import type { WeeklyAttendanceResponse } from '@/domain/mypage/types';
 
 type WeeklyAttendanceChartProps = {
-  averageAttendanceRate: number;
   weeks: WeeklyAttendanceResponse[];
 };
 
@@ -24,10 +23,12 @@ function getBarColor(attendanceRate: number) {
   return colors.weeklyChartLow;
 }
 
-export function WeeklyAttendanceChart({
-  averageAttendanceRate,
-  weeks,
-}: WeeklyAttendanceChartProps) {
+export function WeeklyAttendanceChart({ weeks }: WeeklyAttendanceChartProps) {
+  const attendCount = weeks.reduce((sum, week) => sum + week.attendCount, 0);
+  const absentCount = weeks.reduce((sum, week) => sum + week.absentCount, 0);
+  const totalCount = attendCount + absentCount;
+  const averageAttendanceRate = totalCount === 0 ? 0 : attendCount / totalCount;
+
   return (
     <View style={styles.card}>
       <View style={styles.header}>
@@ -38,7 +39,7 @@ export function WeeklyAttendanceChart({
       <View style={styles.barRow}>
         {weeks.map((week) => (
           <View
-            key={week.weekLabel}
+            key={week.weekStartDate}
             style={[
               styles.bar,
               {
@@ -51,12 +52,12 @@ export function WeeklyAttendanceChart({
       </View>
 
       <View style={styles.labelRow}>
-        {weeks.map((week) => (
+        {weeks.map((week, index) => (
           <Text
-            key={week.weekLabel}
-            style={[styles.weekLabel, week.weekLabel === '이번주' && styles.weekLabelCurrent]}
+            key={week.weekStartDate}
+            style={[styles.weekLabel, index === weeks.length - 1 && styles.weekLabelCurrent]}
           >
-            {week.weekLabel}
+            {index === weeks.length - 1 ? '이번주' : `${weeks.length - 1 - index}주전`}
           </Text>
         ))}
       </View>

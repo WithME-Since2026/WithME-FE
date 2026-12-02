@@ -10,7 +10,9 @@ export function useUpdateMyPageProfileMutation() {
   return useMutation({
     mutationFn: updateMyPageProfile,
     onSuccess: (data) => {
-      queryClient.setQueryData<MyPageProfileResponse>(myPageQueryKeys.profile(), data);
+      queryClient.setQueryData<MyPageProfileResponse>(myPageQueryKeys.profile(), (profile) =>
+        profile ? { ...profile, nickname: data.nickname } : data,
+      );
     },
   });
 }

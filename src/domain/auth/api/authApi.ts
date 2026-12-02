@@ -4,8 +4,6 @@ import { apiClient } from '@/common/api/apiClient';
 import type { ApiResponse } from '@/common/types/api';
 
 import type {
-  CheckEmailCodeRequest,
-  CheckEmailCodeResponse,
   CheckLoginIdRequest,
   CheckLoginIdResponse,
   FindLoginIdRequest,
@@ -14,8 +12,9 @@ import type {
   LoginResponse,
   ResetPasswordRequest,
   ResetPasswordResponse,
-  SendEmailCodeRequest,
-  SendEmailCodeResponse,
+  RestoreAccountRequest,
+  SendFindIdCodeRequest,
+  SendFindPasswordCodeRequest,
   SignUpRequest,
   SignUpResponse,
 } from '@/domain/auth/types';
@@ -24,6 +23,15 @@ export async function loginLocal(request: LoginRequest) {
   // apiClient의 baseURL은 호스트까지만 포함하므로 버전 prefix는 각 API에서 직접 명시
   const response = await apiClient.post<ApiResponse<LoginResponse>>(
     '/api/v1/auth/login',
+    request,
+  );
+
+  return response.data.data;
+}
+
+export async function restoreAccount(request: RestoreAccountRequest) {
+  const response = await apiClient.post<ApiResponse<LoginResponse>>(
+    '/api/v1/auth/restore',
     request,
   );
 
@@ -54,18 +62,18 @@ export async function signUp(request: SignUpRequest) {
   return response.data.data;
 }
 
-export async function sendEmailVerificationCode(request: SendEmailCodeRequest) {
-  const response = await apiClient.post<ApiResponse<SendEmailCodeResponse>>(
-    '/api/v1/auth/email',
+export async function sendFindIdCode(request: SendFindIdCodeRequest) {
+  const response = await apiClient.post<ApiResponse<null>>(
+    '/api/v1/auth/find-id/send-code',
     request,
   );
 
   return response.data.data;
 }
 
-export async function checkEmailVerificationCode(request: CheckEmailCodeRequest) {
-  const response = await apiClient.post<ApiResponse<CheckEmailCodeResponse>>(
-    '/api/v1/auth/email/check',
+export async function sendFindPasswordCode(request: SendFindPasswordCodeRequest) {
+  const response = await apiClient.post<ApiResponse<null>>(
+    '/api/v1/auth/find-password/send-code',
     request,
   );
 
@@ -74,7 +82,7 @@ export async function checkEmailVerificationCode(request: CheckEmailCodeRequest)
 
 export async function findLoginId(request: FindLoginIdRequest) {
   const response = await apiClient.post<ApiResponse<FindLoginIdResponse>>(
-    '/api/v1/auth/id',
+    '/api/v1/auth/find-id/verify',
     request,
   );
 
@@ -83,7 +91,7 @@ export async function findLoginId(request: FindLoginIdRequest) {
 
 export async function resetPassword(request: ResetPasswordRequest) {
   const response = await apiClient.post<ApiResponse<ResetPasswordResponse>>(
-    '/api/v1/auth/password/change',
+    '/api/v1/auth/find-password/reset',
     request,
   );
 
