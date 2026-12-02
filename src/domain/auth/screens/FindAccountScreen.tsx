@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -63,6 +63,17 @@ export function FindAccountScreen({ navigation, route }: FindAccountScreenProps)
     isCodeExpired ||
     sendCodeMutation.isPending ||
     findLoginIdMutation.isPending;
+
+  // 재설정 화면에서 인증번호 오류로 돌아오면 틀린 번호를 비우고 다시 입력하도록 안내
+  const isCodeInvalid = route.params?.isCodeInvalid;
+  useEffect(() => {
+    if (!isCodeInvalid) {
+      return;
+    }
+    setCode('');
+    setCodeErrorMessage('인증번호가 일치하지 않거나 만료되었습니다. 다시 입력해주세요.');
+    navigation.setParams({ isCodeInvalid: undefined });
+  }, [isCodeInvalid, navigation]);
 
   const resetVerification = () => {
     setCode('');

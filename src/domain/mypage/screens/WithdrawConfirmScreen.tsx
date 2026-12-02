@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -36,6 +36,23 @@ export function WithdrawConfirmScreen({ navigation, route }: WithdrawConfirmScre
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const withdrawMutation = useWithdrawMutation();
 
+  // 요청 중 화면이 빠지면 onSuccess의 완료 화면 이동이 실행되지 않으므로 뒤로 가기·취소를 막음.
+  // mutate 콜백이 리렌더보다 먼저 실행돼 isPending 대신 ref로 판단해야 성공 시 reset이 막히지 않음
+  const isWithdrawingRef = useRef(false);
+  useEffect(
+    () =>
+      navigation.addListener('beforeRemove', (event) => {
+        if (isWithdrawingRef.current) {
+          event.preventDefault();
+        }
+      }),
+    [navigation],
+  );
+  // iOS 스와이프 뒤로 가기는 beforeRemove로 막히지 않아 제스처 자체를 끔
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: !withdrawMutation.isPending });
+  }, [navigation, withdrawMutation.isPending]);
+
   const isLoading = isAttendanceLoading || isGroupsLoading;
   const isError = isAttendanceError || isGroupsError;
   const isWithdrawEnabled =
@@ -48,10 +65,15 @@ export function WithdrawConfirmScreen({ navigation, route }: WithdrawConfirmScre
 
     // 서버는 사유를 문자열 하나로 받으므로 선택 사유와 상세 내용을 합쳐 보냄
     const reason = [route.params?.reason, route.params?.detail?.trim()].filter(Boolean).join(': ');
+    isWithdrawingRef.current = true;
     withdrawMutation.mutate(reason, {
       // 세션이 정리된 뒤라 뒤로 가기로 탈퇴 단계에 돌아오지 않도록 스택을 초기화
-      onSuccess: () => navigation.reset({ index: 0, routes: [{ name: 'WithdrawComplete' }] }),
+      onSuccess: () => {
+        isWithdrawingRef.current = false;
+        navigation.reset({ index: 0, routes: [{ name: 'WithdrawComplete' }] });
+      },
       onError: (error) => {
+        isWithdrawingRef.current = false;
         setErrorMessage(
           axios.isAxiosError(error) && error.response?.status === 409
             ? '모임장으로 있는 모임이 있어 탈퇴할 수 없어요. 모임장을 위임한 뒤 다시 시도해 주세요.'

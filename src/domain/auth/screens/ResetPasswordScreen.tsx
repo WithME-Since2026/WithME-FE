@@ -97,7 +97,9 @@ export function ResetPasswordScreen({ navigation, route }: ResetPasswordScreenPr
             {isCodeError && (
               <Button
                 label="인증번호 다시 입력"
-                onPress={() => navigation.goBack()}
+                onPress={() =>
+                  navigation.popTo('FindAccount', { initialTab: 'PASSWORD', isCodeInvalid: true })
+                }
                 disabled={resetPasswordMutation.isPending}
               />
             )}
