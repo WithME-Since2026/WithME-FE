@@ -6,8 +6,10 @@ import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { getApiErrorMessage } from '@/common/api/apiError';
 import { ErrorView } from '@/common/components/ErrorView';
 import { LoadingView } from '@/common/components/LoadingView';
+import { Toast } from '@/common/components/Toast';
 import { colors, spacing, typography } from '@/common/styles/theme';
 import {
   formatDateKey,
@@ -65,6 +67,7 @@ export function CalendarScreen(_props: CalendarScreenProps) {
   const [editingTodoId, setEditingTodoId] = useState<number | null>(null);
   const [quickActionTodoId, setQuickActionTodoId] = useState<number | null>(null);
   const [isCategoryManageOpen, setIsCategoryManageOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const { data: monthData, isLoading, isError } = useCalendarMonthQuery(currentYear, currentMonth);
   const { data: categories } = useTodoCategoriesQuery();
@@ -141,7 +144,15 @@ export function CalendarScreen(_props: CalendarScreenProps) {
 
     // mockCalendarData 자체의 예시 이벤트는 실제 할 일이 아니라 완료 처리를 보낼 대상이 없다
     if (todoId !== null) {
-      updateTodoCompletion({ todoId, completed });
+      updateTodoCompletion(
+        { todoId, completed },
+        {
+          onError: (error) =>
+            setToastMessage(
+              getApiErrorMessage(error, '완료 상태를 바꾸지 못했어요. 다시 시도해주세요.'),
+            ),
+        },
+      );
     }
   };
 
@@ -297,6 +308,8 @@ export function CalendarScreen(_props: CalendarScreenProps) {
         categories={categories ?? []}
         onClose={() => setIsCategoryManageOpen(false)}
       />
+
+      {toastMessage && <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />}
     </SafeAreaView>
   );
 }

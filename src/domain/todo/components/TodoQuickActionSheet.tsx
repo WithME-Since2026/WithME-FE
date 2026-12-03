@@ -4,6 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 
+import { getApiErrorMessage } from '@/common/api/apiError';
 import { ConfirmModal } from '@/common/components/ConfirmModal';
 import { Toast } from '@/common/components/Toast';
 import { colors, spacing } from '@/common/styles/theme';
@@ -61,7 +62,11 @@ export function TodoQuickActionSheet({
         dueTime: todo.dueTime ?? null,
         isPostponed: true,
       },
-      { onSuccess: () => setToastMessage(toastLabel) },
+      {
+        onSuccess: () => setToastMessage(toastLabel),
+        onError: (error) =>
+          setToastMessage(getApiErrorMessage(error, '날짜를 바꾸지 못했어요. 다시 시도해주세요.')),
+      },
     );
     onClose();
   };
@@ -78,7 +83,11 @@ export function TodoQuickActionSheet({
     }
 
     setIsDeleteConfirmVisible(false);
-    deleteTodo(todo.todoId, { onSuccess: onClose });
+    deleteTodo(todo.todoId, {
+      onSuccess: onClose,
+      onError: (error) =>
+        setToastMessage(getApiErrorMessage(error, '할 일을 삭제하지 못했어요. 다시 시도해주세요.')),
+    });
   };
 
   return (
