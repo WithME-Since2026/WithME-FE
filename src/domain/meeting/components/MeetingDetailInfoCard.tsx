@@ -24,9 +24,9 @@ export function MeetingDetailInfoCard({
         {memberCountLabel && <Text style={styles.memberCountLabel}>{memberCountLabel}</Text>}
       </View>
 
-      <Text style={styles.metaRow}>📅  {dateText}</Text>
-      <Text style={styles.metaRow}>📍  {locationText}</Text>
-      <Text style={styles.metaRow}>🕐  {timeText}</Text>
+      <Text style={styles.metaRow}>📅 {dateText}</Text>
+      <Text style={styles.metaRow}>📍 {locationText}</Text>
+      <Text style={styles.metaRow}>🕐 {timeText}</Text>
     </View>
   );
 }

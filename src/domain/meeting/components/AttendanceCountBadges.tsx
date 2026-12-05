@@ -21,12 +21,16 @@ export function AttendanceCountBadges({
 
   return (
     <View style={[styles.row, isColumn && styles.column]}>
-      <View style={[...badgeStyle, { backgroundColor: colors.attendanceStatus.attendingBackground }]}>
+      <View
+        style={[...badgeStyle, { backgroundColor: colors.attendanceStatus.attendingBackground }]}
+      >
         <Text style={[styles.label, { color: colors.attendanceStatus.attending }]}>
           {formatLabel(attendance.attending, '참석')}
         </Text>
       </View>
-      <View style={[...badgeStyle, { backgroundColor: colors.attendanceStatus.notAttendingBackground }]}>
+      <View
+        style={[...badgeStyle, { backgroundColor: colors.attendanceStatus.notAttendingBackground }]}
+      >
         <Text style={[styles.label, { color: colors.attendanceStatus.notAttending }]}>
           {formatLabel(attendance.notAttending, '불참')}
         </Text>

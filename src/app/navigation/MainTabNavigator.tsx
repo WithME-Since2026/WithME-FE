@@ -34,7 +34,11 @@ export function MainTabNavigator() {
         tabBarLabelStyle: styles.tabBarLabel,
         tabBarIcon: ({ focused, color, size }) => (
           <Ionicons
-            name={focused ? TAB_ICONS[route.name] : (`${TAB_ICONS[route.name]}-outline` as keyof typeof Ionicons.glyphMap)}
+            name={
+              focused
+                ? TAB_ICONS[route.name]
+                : (`${TAB_ICONS[route.name]}-outline` as keyof typeof Ionicons.glyphMap)
+            }
             color={color}
             size={size}
           />
