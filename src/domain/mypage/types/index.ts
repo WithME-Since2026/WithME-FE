@@ -1,14 +1,17 @@
 // GET /api/v1/users/me/profile 실제 백엔드 DTO(ProfileResponse)와 동일한 필드명(userId, nickname, profileImg)
-// TODO: isKakaoLinked는 ProfileResponse에 아직 없는 필드(User 엔티티엔 kakaoSync가 있음) — 백엔드에 노출되면 실제 값으로 교체
 export type MyPageProfileResponse = {
   userId: number;
   nickname: string;
-  isKakaoLinked?: boolean;
+  isKakaoLinked: boolean;
+  kakaoEmail: string | null;
   profileImg: string | null;
 };
 
+// GET /api/v1/users/me/attendance/weekly 실제 백엔드 DTO(WeeklyAttendanceResponse)와 동일한 필드명
 export type WeeklyAttendanceResponse = {
-  weekLabel: string;
+  weekStartDate: string;
+  attendCount: number;
+  absentCount: number;
   // 0~1 사이의 해당 주 참석률
   attendanceRate: number;
 };

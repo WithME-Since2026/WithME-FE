@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import axios from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/common/components/Button';
@@ -18,9 +19,9 @@ import { useResetPasswordMutation } from '@/domain/auth/hooks/useResetPasswordMu
 
 type ResetPasswordScreenProps = NativeStackScreenProps<RootStackParamList, 'ResetPassword'>;
 
-// 계정 찾기(비밀번호 찾기) 탭에서 이메일 인증을 마친 뒤 새 비밀번호를 설정하는 화면
+// 새 비밀번호 저장 시 이메일 인증번호도 함께 확인
 export function ResetPasswordScreen({ navigation, route }: ResetPasswordScreenProps) {
-  const { loginId, email, code } = route.params;
+  const { email, code } = route.params;
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -30,15 +31,20 @@ export function ResetPasswordScreen({ navigation, route }: ResetPasswordScreenPr
   const passwordRuleStatus = getPasswordRuleStatus(newPassword);
   const isPasswordMismatch = confirmPassword.length > 0 && newPassword !== confirmPassword;
 
+  const isNewPasswordValid = isPasswordValid(newPassword);
+  const isCodeError =
+    axios.isAxiosError(resetPasswordMutation.error) &&
+    resetPasswordMutation.error.response?.status === 400;
+
   const isSubmitDisabled =
-    !isPasswordValid(newPassword) ||
+    !isNewPasswordValid ||
     !confirmPassword ||
     isPasswordMismatch ||
     resetPasswordMutation.isPending;
 
   const handleCompletePress = () => {
     resetPasswordMutation.mutate(
-      { loginId, email, code, newPassword },
+      { email, code, newPassword, newPasswordConfirm: confirmPassword },
       { onSuccess: () => navigation.replace('Login') },
     );
   };
@@ -60,6 +66,11 @@ export function ResetPasswordScreen({ navigation, route }: ResetPasswordScreenPr
             onChangeText={setNewPassword}
             autoComplete="new-password"
             secureToggle
+            errorMessage={
+              newPassword.length > 0 && !isNewPasswordValid
+                ? '영문과 숫자를 포함한 8자 이상으로 입력해주세요. 특수문자는 @$!%*#?&만 사용할 수 있습니다.'
+                : undefined
+            }
           />
 
           <TextField
@@ -76,11 +87,22 @@ export function ResetPasswordScreen({ navigation, route }: ResetPasswordScreenPr
 
           {resetPasswordMutation.isError && (
             <Text style={styles.submitError}>
-              비밀번호 재설정에 실패했습니다. 다시 시도해주세요.
+              {isCodeError
+                ? '인증번호가 일치하지 않거나 만료되었습니다. 이전 화면에서 다시 확인해주세요.'
+                : '비밀번호 재설정에 실패했습니다. 다시 시도해주세요.'}
             </Text>
           )}
 
           <View style={styles.footer}>
+            {isCodeError && (
+              <Button
+                label="인증번호 다시 입력"
+                onPress={() =>
+                  navigation.popTo('FindAccount', { initialTab: 'PASSWORD', isCodeInvalid: true })
+                }
+                disabled={resetPasswordMutation.isPending}
+              />
+            )}
             <Button
               label="완료"
               onPress={handleCompletePress}

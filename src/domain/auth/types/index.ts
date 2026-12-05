@@ -9,6 +9,10 @@ export type LoginResponse = {
   refreshToken: string;
 };
 
+export type RestoreAccountRequest = {
+  restoreToken: string;
+};
+
 export type ReissueRequest = {
   refreshToken: string;
 };
@@ -44,39 +48,30 @@ export type SignUpResponse = {
   refreshToken: string;
 };
 
-export type SendEmailCodeRequest = {
+export type SendFindIdCodeRequest = {
+  nickname: string;
   email: string;
 };
 
-// TODO: API 명세(스웨거/노션) 확정 전이라 응답 바디를 임의로 null 처리. 확정되면 필드 반영
-export type SendEmailCodeResponse = null;
-
-export type CheckEmailCodeRequest = {
+export type SendFindPasswordCodeRequest = {
+  localId: string;
   email: string;
-  code: string;
-};
-
-// TODO: 실제 응답 필드명(verified 등) 확정되면 수정
-export type CheckEmailCodeResponse = {
-  verified: boolean;
 };
 
 export type FindLoginIdRequest = {
-  name: string;
   email: string;
   code: string;
 };
 
 export type FindLoginIdResponse = {
-  loginId: string;
+  localId: string;
 };
 
 export type ResetPasswordRequest = {
-  loginId: string;
   email: string;
   code: string;
   newPassword: string;
+  newPasswordConfirm: string;
 };
 
-// TODO: API 명세 확정 전이라 응답 바디를 임의로 null 처리. 확정되면 필드 반영
 export type ResetPasswordResponse = null;

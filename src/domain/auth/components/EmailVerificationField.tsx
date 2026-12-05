@@ -75,8 +75,8 @@ export function EmailVerificationField({
           keyboardType="number-pad"
           maxLength={EMAIL_CODE_LENGTH}
           errorMessage={
-            codeErrorMessage ??
-            (isCodeExpired ? '인증번호가 만료되었습니다. 재전송해주세요.' : undefined)
+            // 만료되면 재입력이 아니라 재전송이 필요하므로 만료 안내를 우선
+            isCodeExpired ? '인증번호가 만료되었습니다. 재전송해주세요.' : codeErrorMessage
           }
           rightElement={
             !isCodeExpired && !codeErrorMessage ? (

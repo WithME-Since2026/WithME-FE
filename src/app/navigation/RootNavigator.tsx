@@ -43,9 +43,10 @@ export type RootStackParamList = {
   SignUp: undefined;
   // 회원가입 폼 입력값을 들고 이름 입력 화면으로 넘어가 nickname과 함께 가입 API 호출
   NameInput: { signUpRequest: Omit<SignUpRequest, 'nickname'> };
-  FindAccount: { initialTab?: 'ID' | 'PASSWORD' } | undefined;
-  FindIdResult: { loginId: string };
-  ResetPassword: { loginId: string; email: string; code: string };
+  // isCodeInvalid: 비밀번호 재설정에서 인증번호 오류로 돌아온 경우 입력한 인증번호를 비움
+  FindAccount: { initialTab?: 'ID' | 'PASSWORD'; isCodeInvalid?: boolean } | undefined;
+  FindIdResult: { localId: string };
+  ResetPassword: { email: string; code: string };
   Onboarding: undefined;
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
   MeetingDetail: { meetingId: number };

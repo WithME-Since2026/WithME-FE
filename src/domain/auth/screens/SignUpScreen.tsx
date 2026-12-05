@@ -156,6 +156,15 @@ export function SignUpScreen({ navigation }: SignUpScreenProps) {
               onChangeText={setPassword}
               autoComplete="password-new"
               secureToggle
+              errorMessage={
+                // 체크리스트는 모두 충족인데 서버가 허용하지 않는 특수문자가 있는 경우에만 안내
+                passwordRuleStatus.minLength &&
+                passwordRuleStatus.hasLetter &&
+                passwordRuleStatus.hasNumber &&
+                !isPasswordValid(password)
+                  ? '특수문자는 @$!%*#?&만 사용할 수 있습니다.'
+                  : undefined
+              }
             />
 
             <PasswordRequirementList status={passwordRuleStatus} />
