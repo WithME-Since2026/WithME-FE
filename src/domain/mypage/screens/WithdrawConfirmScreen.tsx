@@ -83,7 +83,13 @@ export function WithdrawConfirmScreen({ navigation, route }: WithdrawConfirmScre
     });
   };
 
-  const handleCancelPress = () => navigation.navigate('Main', { screen: 'My' });
+  // navigate('Main')는 현재 화면을 제거하지 않아 beforeRemove로 막히지 않으므로 직접 차단
+  const handleCancelPress = () => {
+    if (isWithdrawingRef.current) {
+      return;
+    }
+    navigation.navigate('Main', { screen: 'My' });
+  };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -152,7 +158,12 @@ export function WithdrawConfirmScreen({ navigation, route }: WithdrawConfirmScre
             </Text>
           </Pressable>
 
-          <Pressable onPress={handleCancelPress} hitSlop={8} style={styles.cancelButton}>
+          <Pressable
+            onPress={handleCancelPress}
+            disabled={withdrawMutation.isPending}
+            hitSlop={8}
+            style={styles.cancelButton}
+          >
             <Text style={styles.cancelLabel}>취소</Text>
           </Pressable>
         </ScrollView>
