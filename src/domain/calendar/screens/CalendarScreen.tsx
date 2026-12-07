@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -6,8 +6,10 @@ import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { getApiErrorMessage } from '@/common/api/apiError';
 import { ErrorView } from '@/common/components/ErrorView';
 import { LoadingView } from '@/common/components/LoadingView';
+import { Toast } from '@/common/components/Toast';
 import { colors, spacing, typography } from '@/common/styles/theme';
 import {
   formatDateKey,
@@ -65,11 +67,13 @@ export function CalendarScreen(_props: CalendarScreenProps) {
   const [editingTodoId, setEditingTodoId] = useState<number | null>(null);
   const [quickActionTodoId, setQuickActionTodoId] = useState<number | null>(null);
   const [isCategoryManageOpen, setIsCategoryManageOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const dismissToast = useCallback(() => setToastMessage(null), []);
 
   const { data: monthData, isLoading, isError } = useCalendarMonthQuery(currentYear, currentMonth);
   const { data: categories } = useTodoCategoriesQuery();
   const { data: todoListData } = useTodoListQuery();
-  const { mutate: updateTodoCompletion } = useUpdateTodoCompletionMutation();
+  const { mutateAsync: updateTodoCompletion } = useUpdateTodoCompletionMutation();
 
   const eventsByDateKey = useMemo(() => {
     const map = new Map<string, CalendarEventResponse[]>();
@@ -136,12 +140,20 @@ export function CalendarScreen(_props: CalendarScreenProps) {
     setEditingTodoId(quickActionTodoId);
   };
 
-  const handleToggleTodoComplete = (eventId: number, completed: boolean) => {
+  const handleToggleTodoComplete = async (eventId: number, completed: boolean) => {
     const todoId = toTodoId(eventId);
 
     // mockCalendarData 자체의 예시 이벤트는 실제 할 일이 아니라 완료 처리를 보낼 대상이 없다
-    if (todoId !== null) {
-      updateTodoCompletion({ todoId, completed });
+    if (todoId === null) {
+      return;
+    }
+
+    // mutate()에 넘긴 onError는 연속 호출 시 마지막 호출에서만 실행되므로,
+    // 여러 할 일을 빠르게 체크해도 각 요청의 실패를 놓치지 않도록 요청마다 직접 잡는다
+    try {
+      await updateTodoCompletion({ todoId, completed });
+    } catch (error) {
+      setToastMessage(getApiErrorMessage(error, '완료 상태를 바꾸지 못했어요. 다시 시도해주세요.'));
     }
   };
 
@@ -265,6 +277,8 @@ export function CalendarScreen(_props: CalendarScreenProps) {
         }}
         onOpenTodoActions={handleOpenTodoActions}
         onToggleTodoComplete={handleToggleTodoComplete}
+        toastMessage={toastMessage}
+        onDismissToast={dismissToast}
       />
 
       <TodoCreateSheet
@@ -297,6 +311,11 @@ export function CalendarScreen(_props: CalendarScreenProps) {
         categories={categories ?? []}
         onClose={() => setIsCategoryManageOpen(false)}
       />
+
+      {/* 날짜 상세 시트(Modal)가 열려 있으면 화면 토스트가 시트에 가려지므로 시트 안에서 대신 보여준다 */}
+      {toastMessage && selectedDateKey === null && (
+        <Toast message={toastMessage} onDismiss={dismissToast} />
+      )}
     </SafeAreaView>
   );
 }

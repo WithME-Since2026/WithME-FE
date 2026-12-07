@@ -6,16 +6,27 @@ export type TodoResponse = {
   dueDate: string; // LocalDate → 'YYYY-MM-DD'
   completed: boolean;
   notificationStatus: boolean;
-  // FE 전용 필드. 서버 응답엔 없는 필드라 optional — __DEV__ mock 상태로만 유지되고 새로고침 시 초기화된다 (백엔드 API 추천 참고)
+  // FE 전용 필드. BE에 시간 컬럼이 없어 서버로 보내지 않고, 목록을 다시 불러오면 사라진다
   dueTime?: string | null;
-  // FE 전용 필드. 롱프레스 미루기로 날짜가 바뀐 항목인지 표시 (BE에 미루기 이력이 없어 mock 상태로만 유지)
+  // FE 전용 필드. 롱프레스 미루기로 날짜가 바뀐 항목인지 표시 (BE에 미루기 이력이 없어 서버로 보내지 않는다)
   isPostponed?: boolean;
-  // FE 전용 필드. BE에 반복 관련 필드가 없어 __DEV__ mock에만 저장된다 (백엔드 API 추천 참고)
+  // FE 전용 반복 규칙. BE 반복 응답(RecurrenceResponse)과 모양이 달라 반복 연동 전까지 서버 값은 null로 덮어쓴다
   recurrence?: TodoRecurrenceRule | null;
 };
 
+// getTodoList가 BE 페이지 응답을 모두 모아 만든 FE용 형태
 export type TodoListResponse = {
   todos: TodoResponse[];
+};
+
+// yooze.withme.common.response.PageResponse 기준 (GET /api/v1/todo/list 응답)
+export type TodoPageResponse = {
+  content: TodoResponse[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
 };
 
 // yooze.withme.domain.todo.dto.response.CategoryDetailResponse 기준 (GET /api/v1/todo/category 응답)
@@ -58,42 +69,41 @@ export type CreateTodoRequest = {
   dueDate: string; // 'YYYY-MM-DD', BE에서 오늘 이후만 허용(@FutureOrPresent)
   categoryId: number | null;
   notificationStatus: boolean;
-  // FE 전용 필드. BE에 시간 컬럼이 없어 __DEV__ mock에만 저장된다 (백엔드 API 추천 참고)
+  // FE 전용 필드. BE에 시간 컬럼이 없어 서버로 보내지 않는다
   dueTime: string | null;
-  // FE 전용 필드. BE에 반복 관련 필드가 없어 __DEV__ mock에만 저장된다 (백엔드 API 추천 참고)
+  // FE 전용 필드. BE 반복 요청(RecurrenceRequest)과 모양이 달라 반복 연동 전까지 서버로 보내지 않는다
   recurrence: TodoRecurrenceRule | null;
 };
 
 // PATCH /api/v1/todo — 제목/카테고리/알림처럼 일반 수정을 담당한다.
-// 완료 처리와 날짜 변경은 BE 계획상 별도 엔드포인트(PATCH /todo/completion, PATCH /todo/date)로 분리돼 있어
-// 여기 포함하지 않는다 (셋 다 아직 컨트롤러 미구현 — 백엔드 API 추천 참고)
+// 완료 처리와 날짜 변경은 별도 엔드포인트(PATCH /todo/completion, PATCH /todo/date)로 분리돼 있어 여기 포함하지 않는다
 export type UpdateTodoRequest = {
   todoId: number;
   title?: string;
   categoryId?: number | null;
   notificationStatus?: boolean;
-  // FE 전용 필드. BE에 반복 관련 필드가 없어 __DEV__ mock에만 저장된다 (백엔드 API 추천 참고)
+  // FE 전용 필드. BE 반복 요청(RecurrenceRequest)과 모양이 달라 반복 연동 전까지 서버로 보내지 않는다
   recurrence?: TodoRecurrenceRule | null;
 };
 
-// PATCH /api/v1/todo/date — todo 날짜 수정 전용 엔드포인트 (아직 미구현, 백엔드 API 추천 참고)
+// PATCH /api/v1/todo/date — todo 날짜 수정 전용 엔드포인트
 export type UpdateTodoDateRequest = {
   todoId: number;
   dueDate: string;
-  // FE 전용 필드. BE에 시간 컬럼이 없어 __DEV__ mock에만 저장된다 (백엔드 API 추천 참고)
+  // FE 전용 필드. BE에 시간 컬럼이 없어 서버로 보내지 않는다
   dueTime?: string | null;
   isPostponed?: boolean;
 };
 
-// PATCH /api/v1/todo/completion — 완료 토글 전용 엔드포인트 (아직 미구현, 백엔드 API 추천 참고).
-// BE의 Todo.updateCompleted(boolean)과 동일하게 completed 하나만 받는다
+// PATCH /api/v1/todo/completion — 완료 토글 전용 엔드포인트.
+// BE CompleteTodoRequest와 동일하게 todoId, completed만 받는다
 export type UpdateTodoCompletionRequest = {
   todoId: number;
   completed: boolean;
 };
 
-// FE 전용 반복 규칙. BE에 반복 관련 필드/API가 전혀 없어 dueTime과 동일하게 __DEV__ mock에만 저장되고
-// 새로고침 시 초기화된다 (백엔드 API 추천 참고). "안 함"은 recurrence를 null/undefined로 표현한다
+// FE 전용 반복 규칙. BE RecurrenceRequest(freq/repeatInterval/byDays/endType 등)와 모양이 달라
+// 반복 연동 전까지 서버와 주고받지 않는다. "안 함"은 recurrence를 null/undefined로 표현한다
 export type TodoRecurrenceFrequency = 'WEEKLY' | 'MONTHLY' | 'CUSTOM';
 export type TodoRecurrenceUnit = 'DAY' | 'WEEK' | 'MONTH';
 export type TodoRecurrenceEnd =

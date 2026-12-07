@@ -2,6 +2,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import { Ionicons } from '@expo/vector-icons';
 
+import { Toast } from '@/common/components/Toast';
 import { borderRadius, colors, spacing, typography } from '@/common/styles/theme';
 
 import { CALENDAR_LAYER_COLORS } from '@/domain/calendar/constants/calendarLayers';
@@ -17,6 +18,9 @@ type DayDetailSheetProps = {
   onAddTodo: () => void;
   onOpenTodoActions: (eventId: number) => void;
   onToggleTodoComplete: (eventId: number, completed: boolean) => void;
+  // 시트가 열려 있으면 화면 토스트가 Modal에 가려지므로, 완료 처리 실패 등 메시지는 시트 안에서 보여준다
+  toastMessage: string | null;
+  onDismissToast: () => void;
 };
 
 // 피그마(784-18713 등)에서만 쓰이는 뉴트럴/톤 컬러. 파란색 계열만 앱 메인 컬러(colors.primary) 기반으로 파생시킴
@@ -37,6 +41,8 @@ export function DayDetailSheet({
   onAddTodo,
   onOpenTodoActions,
   onToggleTodoComplete,
+  toastMessage,
+  onDismissToast,
 }: DayDetailSheetProps) {
   const holidayEvents = events.filter((event) => event.type === 'HOLIDAY');
   const groupEvents = events.filter((event) => event.type === 'GROUP');
@@ -220,6 +226,8 @@ export function DayDetailSheet({
           </View>
         </Pressable>
       </Pressable>
+
+      {toastMessage && <Toast message={toastMessage} onDismiss={onDismissToast} />}
     </Modal>
   );
 }

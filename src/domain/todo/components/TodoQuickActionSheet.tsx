@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 
+import { getApiErrorMessage } from '@/common/api/apiError';
 import { ConfirmModal } from '@/common/components/ConfirmModal';
 import { Toast } from '@/common/components/Toast';
 import { colors, spacing } from '@/common/styles/theme';
@@ -44,10 +45,13 @@ export function TodoQuickActionSheet({
   onEditTodo,
 }: TodoQuickActionSheetProps) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const dismissToast = useCallback(() => setToastMessage(null), []);
   const [isDeleteConfirmVisible, setIsDeleteConfirmVisible] = useState(false);
 
-  const { mutate: updateTodoDate } = useUpdateTodoDateMutation();
+  const { mutate: updateTodoDate, isPending: isUpdatingDate } = useUpdateTodoDateMutation();
   const { mutate: deleteTodo, isPending: isDeleting } = useDeleteTodoMutation();
+  // 응답을 기다리는 동안 날짜 변경/편집/삭제를 다시 눌러 중복 요청이 가지 않도록 막는다
+  const isBusy = isUpdatingDate || isDeleting;
 
   const handlePostpone = (dueDateKey: string, toastLabel: string) => {
     if (!todo) {
@@ -61,9 +65,16 @@ export function TodoQuickActionSheet({
         dueTime: todo.dueTime ?? null,
         isPostponed: true,
       },
-      { onSuccess: () => setToastMessage(toastLabel) },
+      {
+        // 성공했을 때만 시트를 닫고, 실패하면 다시 날짜를 고를 수 있게 시트를 연 채로 오류를 보여준다
+        onSuccess: () => {
+          setToastMessage(toastLabel);
+          onClose();
+        },
+        onError: (error) =>
+          setToastMessage(getApiErrorMessage(error, '날짜를 바꾸지 못했어요. 다시 시도해주세요.')),
+      },
     );
-    onClose();
   };
 
   const handleToday = () => handlePostpone(formatDateKey(new Date()), '오늘로 이동했어요');
@@ -78,7 +89,11 @@ export function TodoQuickActionSheet({
     }
 
     setIsDeleteConfirmVisible(false);
-    deleteTodo(todo.todoId, { onSuccess: onClose });
+    deleteTodo(todo.todoId, {
+      onSuccess: onClose,
+      onError: (error) =>
+        setToastMessage(getApiErrorMessage(error, '할 일을 삭제하지 못했어요. 다시 시도해주세요.')),
+    });
   };
 
   return (
@@ -98,7 +113,11 @@ export function TodoQuickActionSheet({
                 </Text>
               </View>
 
-              <Pressable style={styles.row} onPress={handleToday}>
+              <Pressable
+                style={[styles.row, isBusy && styles.disabled]}
+                onPress={handleToday}
+                disabled={isBusy}
+              >
                 <View style={[styles.iconCircle, { backgroundColor: TODAY_ICON_BG }]}>
                   <Ionicons name="calendar-outline" size={20} color={TODAY_COLOR} />
                 </View>
@@ -109,7 +128,11 @@ export function TodoQuickActionSheet({
                 <Ionicons name="chevron-forward" size={16} color={OUTLINE} />
               </Pressable>
 
-              <Pressable style={styles.row} onPress={handleTomorrow}>
+              <Pressable
+                style={[styles.row, isBusy && styles.disabled]}
+                onPress={handleTomorrow}
+                disabled={isBusy}
+              >
                 <View style={[styles.iconCircle, { backgroundColor: TOMORROW_ICON_BG }]}>
                   <Ionicons name="play-skip-forward-outline" size={18} color={TOMORROW_COLOR} />
                 </View>
@@ -120,7 +143,11 @@ export function TodoQuickActionSheet({
                 <Ionicons name="chevron-forward" size={16} color={OUTLINE} />
               </Pressable>
 
-              <Pressable style={styles.row} onPress={handleNextWeek}>
+              <Pressable
+                style={[styles.row, isBusy && styles.disabled]}
+                onPress={handleNextWeek}
+                disabled={isBusy}
+              >
                 <View style={[styles.iconCircle, { backgroundColor: NEXT_WEEK_ICON_BG }]}>
                   <Ionicons name="play-forward-outline" size={18} color={NEXT_WEEK_COLOR} />
                 </View>
@@ -131,7 +158,11 @@ export function TodoQuickActionSheet({
                 <Ionicons name="chevron-forward" size={16} color={OUTLINE} />
               </Pressable>
 
-              <Pressable style={styles.row} onPress={onEditTodo}>
+              <Pressable
+                style={[styles.row, isBusy && styles.disabled]}
+                onPress={onEditTodo}
+                disabled={isBusy}
+              >
                 <View style={[styles.iconCircle, { backgroundColor: `${colors.primary}14` }]}>
                   <Ionicons name="create-outline" size={18} color={colors.primary} />
                 </View>
@@ -140,19 +171,25 @@ export function TodoQuickActionSheet({
 
               {/* 할 일 편집 화면에 있던 삭제 버튼을 그대로 옮겨온 것 — 아이콘 없이 빨간 텍스트만 */}
               <Pressable
-                style={styles.deleteButton}
+                style={[styles.deleteButton, isBusy && styles.disabled]}
                 onPress={() => setIsDeleteConfirmVisible(true)}
-                disabled={isDeleting}
+                disabled={isBusy}
                 hitSlop={8}
               >
                 <Text style={styles.deleteButtonText}>할 일 삭제</Text>
               </Pressable>
             </Pressable>
           </Pressable>
+
+          {/* 날짜 변경·삭제 실패 시에는 시트가 열린 채로 남아 화면 토스트가 Modal에 가려지므로 시트 안에서 보여준다 */}
+          {toastMessage && <Toast message={toastMessage} onDismiss={dismissToast} />}
         </Modal>
       )}
 
-      {toastMessage && <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />}
+      {/* 날짜 변경 성공 토스트는 시트가 닫힌 뒤 화면에 띄운다 */}
+      {toastMessage && !(visible && todo) && (
+        <Toast message={toastMessage} onDismiss={dismissToast} />
+      )}
 
       <ConfirmModal
         visible={isDeleteConfirmVisible}
@@ -257,5 +294,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: colors.error,
+  },
+  disabled: {
+    opacity: 0.4,
   },
 });
