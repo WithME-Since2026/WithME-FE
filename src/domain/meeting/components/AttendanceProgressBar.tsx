@@ -14,7 +14,9 @@ export function AttendanceProgressBar({ attendance }: AttendanceProgressBarProps
   return (
     <View style={styles.track}>
       {attendance.attending > 0 && (
-        <View style={{ flex: attendance.attending, backgroundColor: colors.attendanceStatus.attending }} />
+        <View
+          style={{ flex: attendance.attending, backgroundColor: colors.attendanceStatus.attending }}
+        />
       )}
       {attendance.notAttending > 0 && (
         <View

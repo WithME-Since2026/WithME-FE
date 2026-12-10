@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { tokenManager } from '@/common/api/tokenManager';
 
 import { useAuthStore } from '@/domain/auth/store/authStore';
+import { resetNotificationSettingsState } from '@/domain/mypage/hooks/useUpdateNotificationSettingsMutation';
 import { useSubscriptionStore } from '@/domain/subscription/store/subscriptionStore';
 
 export function useClearSession() {
@@ -16,6 +17,7 @@ export function useClearSession() {
     } finally {
       clearAuth();
       clearSubscription();
+      resetNotificationSettingsState();
       queryClient.clear();
     }
   };

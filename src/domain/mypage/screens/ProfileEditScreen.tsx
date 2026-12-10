@@ -67,7 +67,8 @@ export function ProfileEditScreen({ navigation }: ProfileEditScreenProps) {
   const [showDeletePhotoModal, setShowDeletePhotoModal] = useState(false);
   // 렌더링 전 연속 터치도 막도록 사진 선택부터 요청 완료까지 잠금
   const photoBusyRef = useRef(false);
-  const isPhotoBusy = isPickingPhoto || updatePhotoMutation.isPending || deletePhotoMutation.isPending;
+  const isPhotoBusy =
+    isPickingPhoto || updatePhotoMutation.isPending || deletePhotoMutation.isPending;
 
   const handleChangePhoto = async () => {
     if (photoBusyRef.current) {

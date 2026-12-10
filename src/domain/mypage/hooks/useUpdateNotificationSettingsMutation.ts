@@ -11,6 +11,14 @@ type SettingsUpdate = (
 // 저장 중 화면을 나갔다 돌아와도 이어지도록 화면 인스턴스 밖에서 공유. 대기 요청이 없으면 다음 변경 때 다시 채워짐
 let confirmed: NotificationSettingsResponse | undefined;
 const pending = new Map<SettingsUpdate, Partial<NotificationSettingsResponse>>();
+let session = 0;
+
+// 로그아웃/탈퇴 시 호출. 진행 중이던 이전 세션 요청의 콜백은 session 불일치로 무시됨
+export function resetNotificationSettingsState() {
+  confirmed = undefined;
+  pending.clear();
+  session++;
+}
 
 export function useUpdateNotificationSettingsMutation(onError: () => void) {
   const queryClient = useQueryClient();
@@ -49,12 +57,15 @@ export function useUpdateNotificationSettingsMutation(onError: () => void) {
       const next = { ...previous, ...patch };
       pending.set(update, patch);
       queryClient.setQueryData(queryKey, next);
+      return { session };
     },
-    onSuccess: (data, update) => {
+    onSuccess: (data, update, context) => {
+      if (context?.session !== session) return;
       confirmed = data;
       removePendingUpdate(update);
     },
-    onError: (_error, update) => {
+    onError: (_error, update, context) => {
+      if (context?.session !== session) return;
       removePendingUpdate(update);
       onError();
     },
